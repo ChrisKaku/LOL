@@ -1,0 +1,24 @@
+{
+  "video": "S16决赛！GEN.Ruler第二局EZ第一视角！败方视角来了.mp4",
+  "duration_sec": 3217.13,
+  "num_clips_2s": 1607,
+  "prob_quantiles": {
+    "min": 0.2178,
+    "p10": 0.8545,
+    "p25": 0.9206,
+    "p50": 0.9584,
+    "p75": 0.9846,
+    "p90": 0.9934,
+    "max": 0.9983
+  },
+  "default_threshold": 0.5,
+  "default_intervals": [
+    [
+      0.0,
+      3204.0
+    ]
+  ],
+  "peak_threshold_used_for_cutting": 0.992,
+  "peak_intervals_count": 25,
+  "peak_total_duration_sec": 438.0
+}

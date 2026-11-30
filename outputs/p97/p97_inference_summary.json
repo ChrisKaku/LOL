@@ -1,0 +1,20 @@
+{
+  "video": "P97-② 湾湾解说.mp4",
+  "duration_sec": 3856.49,
+  "num_clips_2s": 1919,
+  "prob_quantiles": {
+    "min": 0.0038,
+    "p10": 0.0709,
+    "p25": 0.459,
+    "p50": 0.7538,
+    "p75": 0.9059,
+    "p90": 0.9625,
+    "max": 0.9976
+  },
+  "default_threshold": 0.5,
+  "default_intervals_count": 30,
+  "default_total_duration_sec": 3010.0,
+  "threshold_used_for_cutting": 0.965,
+  "intervals_count": 25,
+  "total_duration_sec": 400.0
+}

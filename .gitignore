@@ -1,0 +1,17 @@
+# Large media, external dataset, and archive files
+source/
+lol-highlight-dataset-main/
+*.mp4
+*.mkv
+*.mov
+*.avi
+*.webm
+*.zip
+outputs/**/concat_list.txt
+
+# Python / Jupyter / OS noise
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db
