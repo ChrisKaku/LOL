@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>英雄聯盟 S16 賽事精華自動剪輯系統｜Multimodal & Matrix Theory</title>
+  <meta name="description" content="結合 CLIP 視覺語意、STFT 聲學韻律與 Whisper 語音編碼的《英雄聯盟》S16 賽事精華自動偵測與語音邊界修復系統。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#top" class="brand">
+        <span class="brand-marks" aria-hidden="true">
+          <i class="m1"></i><i class="m2"></i><i class="m3"></i>
+        </span>
+        <span class="brand-text">LoL S16 AutoClip</span>
+      </a>
+      <button class="nav-toggle" id="navToggle" aria-label="切換選單">☰</button>
+      <nav class="nav-links" id="navLinks">
+        <a href="#architecture">架構與矩陣</a>
+        <a href="#ablation">消融實驗</a>
+        <a href="#explorer">實戰時間軸</a>
+        <a href="#speech-cut">語音切點</a>
+        <a href="#dataset">21 場資料集</a>
+        <a class="btn-nav-script" href="assets/LoL_S16_Matrix_Theory_Report.pdf" target="_blank" rel="noopener">PDF 報告</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="hero-glow" aria-hidden="true"></div>
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="pill">電腦視覺 × 矩陣理論專題報告</div>
+          <h1>英雄聯盟 S16<br /><span class="gradient-text">多模態賽事精華自動剪輯系統</span></h1>
+          <p class="hero-desc">
+            結合 <strong>CLIP (512D)</strong> 視覺語意、<strong>STFT (20D)</strong> 聲學韻律與 <strong>Whisper (768D)</strong> 賽評編碼，透過子空間投影、一維捲積 Toeplitz 算子與 Transformer 自注意力矩陣偵測交戰片段，並以 <code>300–3400 Hz</code> SOS 帶通濾波找出賽評換氣停頓決定自然片尾。
+          </p>
+          <div class="authors">
+            <span><strong>作者：</strong>郭竑志 (B122045002) · 溫峻英 (B133040023)</span>
+          </div>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="assets/LoL_S16_Matrix_Theory_Report.pdf" target="_blank" rel="noopener">查看 Matrix Theory 報告 (PDF)</a>
+            <a class="btn btn-teal" href="#explorer">互動探索實戰時間軸</a>
+            <a class="btn btn-ghost" href="https://github.com/ChrisKaku/LOL" target="_blank" rel="noopener">GitHub Repo</a>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">S16 資料集規模</div>
+            <div class="kpi-val">21 場</div>
+            <div class="kpi-sub">17 場訓練 (23,851 格) · 4 場驗證 (7,233 格)<br />正樣本僅佔 9.80%</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">三模態最佳 F1 / Recall</div>
+            <div class="kpi-val accent-teal">0.4851</div>
+            <div class="kpi-sub">Recall 達 <strong>66.43%</strong>（第 7 輪權重）<br />視覺+聲學 AP 達 <strong>0.4416</strong></div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">IG vs TES 實戰盲測</div>
+            <div class="kpi-val accent-purple">−63.5%</div>
+            <div class="kpi-sub">兩局合計 99 分 13 秒 → 36 分 12 秒<br />共剪出 38 段完整對話片段</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">CLIP 自動對齊品質</div>
+            <div class="kpi-val">0.9855+</div>
+            <div class="kpi-sub">全數 21 場 <code>p75_sim</code> 介於 0.9855–0.9902<br />單次 GEMM 內積取代人工標註</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Architecture & Matrix Theory -->
+    <section id="architecture" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="sec-tag">ARCHITECTURE & MATRIX THEORY</span>
+          <h2>系統管線與線性代數視角</h2>
+          <p>點擊下方任一階段卡片，查看該模組的矩陣維度變換、核心數學原理與對應程式腳本。</p>
+        </div>
+
+        <div class="pipe-steps" id="pipeSteps" role="tablist"></div>
+
+        <div class="pipe-detail card" id="pipeDetail"></div>
+      </div>
+    </section>
+
+    <!-- Ablation & Training -->
+    <section id="ablation" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="sec-tag">EXPERIMENTS & ABLATION</span>
+          <h2>GEN VS BLG 四場決賽消融實驗</h2>
+          <p>以整場比賽為單位切分避免洩漏，比較跨年度基準與多模態特徵在 7,233 個 2 秒片段上的量化表現。</p>
+        </div>
+
+        <div class="ablation-grid">
+          <div class="card chart-panel">
+            <div class="panel-header">
+              <h3>模型量化指標對比</h3>
+              <div class="metric-tabs" id="metricTabs">
+                <button class="tab-btn active" data-metric="f1">F1 Score</button>
+                <button class="tab-btn" data-metric="ap">AP (PR-AUC)</button>
+                <button class="tab-btn" data-metric="recall">Recall</button>
+                <button class="tab-btn" data-metric="precision">Precision</button>
+                <button class="tab-btn" data-metric="seg_rec_05">SegRec@0.5</button>
+              </div>
+            </div>
+            <div id="ablationChart" class="svg-chart-wrap"></div>
+            <p class="chart-note">
+              <strong>關鍵洞察：</strong>加入 STFT 聲學顯著抑制誤報（Precision 43.36%、AP 0.4416）；加入 Whisper 語音拉高召回與區間完整度（SegRec@0.5 達 15.82%）；三模態取得最高整體 F1（0.4851）與 Recall（66.43%）。
+            </p>
+          </div>
+
+          <div class="card table-panel">
+            <h3>完整消融數據表</h3>
+            <div class="table-scroll">
+              <table class="data-table" id="ablationTable">
+                <thead>
+                  <tr>
+                    <th>模型版本</th>
+                    <th>門檻</th>
+                    <th>Acc</th>
+                    <th>Prec</th>
+                    <th>Rec</th>
+                    <th>F1</th>
+                    <th>AP</th>
+                    <th>SegRec@0.5</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <div class="thumb-row">
+              <figure class="thumb-card" data-img="assets/mm_ablation_curves.png" data-caption="多模態消融實驗 AP / F1 對比與三模態驗證收斂曲線">
+                <img src="assets/mm_ablation_curves.png" alt="多模態消融曲線" loading="lazy" />
+                <figcaption>點擊放大：多模態消融與驗證收斂曲線</figcaption>
+              </figure>
+              <figure class="thumb-card" data-img="assets/s16_training_curves.png" data-caption="純視覺基準模型訓練 Loss 與驗證指標曲線">
+                <img src="assets/s16_training_curves.png" alt="純視覺訓練曲線" loading="lazy" />
+                <figcaption>點擊放大：純視覺基準訓練收斂曲線</figcaption>
+              </figure>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- IG vs TES Interactive Timeline Explorer -->
+    <section id="explorer" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="sec-tag">BLIND TEST EXPLORER</span>
+          <h2>IG vs TES 實戰盲測時間軸探索</h2>
+          <p>鎖定通用參數（<code>--scan-step 0.25 --thr 0.50 --merge-gap 6.0 --adaptive-leadin</code>）不微調直接推論。點擊時間軸上的任一綠色／紫色區間即可檢視預測機率與 Whisper 賽評逐字稿。</p>
+        </div>
+
+        <div class="match-switcher">
+          <button class="switch-btn active" data-match="g1">第一局（43m 23s → 17 段 / 33.7%）</button>
+          <button class="switch-btn" data-match="g2">第二局盲測（55m 50s → 21 段 / 38.6%）</button>
+        </div>
+
+        <div class="card explorer-card">
+          <div class="match-summary" id="matchSummary"></div>
+
+          <div class="timeline-label-row">
+            <span>全場精華分佈時間軸（點擊色塊檢視片段詳情）</span>
+            <span id="timelineDurationLabel"></span>
+          </div>
+          <div class="interactive-timeline" id="interactiveTimeline"></div>
+          <div class="timeline-ticks" id="timelineTicks"></div>
+
+          <div class="explorer-split">
+            <div class="clip-inspector" id="clipInspector"></div>
+            <div class="clip-list-wrap">
+              <div class="clip-list-head">
+                <h4>剪輯清單</h4>
+                <input type="search" id="clipSearch" placeholder="搜尋逐字稿關鍵字（如：Rookie、巴龍）..." />
+              </div>
+              <div class="clip-list" id="clipList"></div>
+            </div>
+          </div>
+
+          <div class="timeline-img-box">
+            <figure class="thumb-card wide" id="matchTimelineFigure">
+              <img id="matchTimelineImg" src="assets/ig_tes_g1_final_timeline.png" alt="實戰機率時間軸圖" loading="lazy" />
+              <figcaption id="matchTimelineCap">點擊放大：系統輸出完整機率曲線與語音邊界對齊圖</figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Speech Cut Case Study -->
+    <section id="speech-cut" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="sec-tag">ZERO-PHASE SOS VAD</span>
+          <h2>賽評語音邊界修復與切點範例</h2>
+          <p>以 <code>IG vs TES</code> 第二局第 5 段（<code>highlight_005.mp4</code>，16:08.75 起、長 32.67 秒）為例，展示如何避免截斷賽評結尾。</p>
+        </div>
+
+        <div class="card speech-card">
+          <div class="speech-timeline-vis">
+            <div class="st-seg st-spoken">
+              <span class="st-time">16:39.27 → 16:41.07</span>
+              <strong>「被 Rookie 給做到擊殺」</strong>
+              <span class="st-sub">Whisper 逐字稿最後一句</span>
+            </div>
+            <div class="st-seg st-tail">
+              <span class="st-time">+0.35s</span>
+              <strong>尾音緩衝</strong>
+              <span class="st-sub">切於 16:41.42</span>
+            </div>
+            <div class="st-seg st-gap">
+              <span class="st-time">1.95s 靜音安全區 → 16:43.37 下一句</span>
+              <strong>未進入下一句起頭詞</strong>
+              <span class="st-sub">SOS 偵測 ≥450ms 低谷 + <code>afade</code> 淡出</span>
+            </div>
+          </div>
+
+          <div class="speech-rules-grid">
+            <div class="rule-item">
+              <h4>1. 4 階 Butterworth SOS 濾波</h4>
+              <p>只保留 <code>300–3,400 Hz</code> 人聲頻帶並執行雙向零相位 <code>sosfiltfilt</code>，消除防禦塔／技能低頻轟鳴與群延遲偏移。</p>
+            </div>
+            <div class="rule-item">
+              <h4>2. 抗子音持續靜音偵測</h4>
+              <p>每 50ms 計算包絡並以全場第 22 百分位作動態門檻，需連續 <strong>9 幀（450ms）</strong>低於門檻才認定為自然換氣停頓。</p>
+            </div>
+            <div class="rule-item">
+              <h4>3. 句法完整度與動態前延</h4>
+              <p>達最大右延 12 秒仍未停頓時，避開「因為／但是／所以」等未完詞尾；起點對短交戰（≤12s）自動前延 6 秒。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 21 Matches Dataset Table -->
+    <section id="dataset" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="sec-tag">S16 ALIGNMENT DATASET</span>
+          <h2>21 場 S16 賽事 CLIP 自動對齊總表</h2>
+          <p>來自 <code>s16_alignment_summary.csv</code>，呈現每場比賽長度、精華佔比、獨立時間窗數量與 <code>p75_sim</code> 場次辨識相似度。</p>
+        </div>
+
+        <div class="card">
+          <div class="dataset-controls">
+            <div class="filter-pills" id="splitFilters">
+              <button class="pill-btn active" data-split="all">全部 21 場</button>
+              <button class="pill-btn" data-split="train">訓練集 (17 場)</button>
+              <button class="pill-btn" data-split="val">驗證集 GEN vs BLG (4 場)</button>
+            </div>
+            <span class="dataset-stat" id="datasetStat"></span>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table" id="datasetTable">
+              <thead>
+                <tr>
+                  <th>Split</th>
+                  <th>場次 ID</th>
+                  <th>賽事系列</th>
+                  <th>VOD 時長</th>
+                  <th>2s 總格數</th>
+                  <th>正樣本格數</th>
+                  <th>精華佔比</th>
+                  <th>視窗數</th>
+                  <th>精華命中率</th>
+                  <th>p75_sim</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>LoL S16 多模態賽事精華自動剪輯系統</strong>
+        <p>郭竑志 · 溫峻英｜<a href="https://github.com/ChrisKaku/LOL" target="_blank" rel="noopener">github.com/ChrisKaku/LOL</a></p>
+      </div>
+      <div class="footer-links">
+        <a href="assets/LoL_S16_Matrix_Theory_Report.pdf" target="_blank" rel="noopener">PDF 報告</a>
+        <a href="#architecture">架構與矩陣</a>
+        <a href="#ablation">消融實驗</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Lightbox for charts -->
+  <div class="modal-backdrop" id="imgModal" hidden>
+    <div class="img-modal-box">
+      <button class="modal-close" id="closeImgModal" aria-label="關閉">✕</button>
+      <img id="modalImg" src="" alt="" />
+      <p id="modalCaption"></p>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

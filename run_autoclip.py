@@ -125,8 +125,12 @@ def probs_to_intervals(
 def extract_clip_features_from_video(video_path: Path, device: torch.device, clip_sec=2.0, batch_size=64):
     t0 = time.time()
     clip_model_name = "openai/clip-vit-base-patch32"
-    clip_processor = CLIPProcessor.from_pretrained(clip_model_name)
-    clip_model = CLIPModel.from_pretrained(clip_model_name).to(device)
+    try:
+        clip_processor = CLIPProcessor.from_pretrained(clip_model_name, local_files_only=True)
+        clip_model = CLIPModel.from_pretrained(clip_model_name, local_files_only=True).to(device)
+    except OSError:
+        clip_processor = CLIPProcessor.from_pretrained(clip_model_name)
+        clip_model = CLIPModel.from_pretrained(clip_model_name).to(device)
     clip_model.eval()
 
     cap = cv2.VideoCapture(str(video_path))
@@ -226,6 +230,12 @@ def main():
     parser.add_argument("--out-dir", required=True, help="Output directory, e.g. 'outputs/p97'")
     parser.add_argument("--prefix", required=True, help="Output file prefix, e.g. 'p97'")
     parser.add_argument("--thr", type=float, default=None, help="Probability threshold override")
+    parser.add_argument("--ckpt", type=str, default=None, help="Checkpoint path (.pt)")
+    parser.add_argument("--metrics", type=str, default=None, help="Metrics json path for default threshold")
+    parser.add_argument("--feat-cache", type=str, default=None, help="Optional existing .npz feature cache path")
+    parser.add_argument("--pad-before", type=float, default=2.0, help="Seconds to pad before each interval")
+    parser.add_argument("--pad-after", type=float, default=2.0, help="Seconds to pad after each interval")
+    parser.add_argument("--merge-gap", type=float, default=4.0, help="Merge intervals within this gap (seconds)")
     parser.add_argument("--inspect-only", action="store_true", help="Only extract features and print threshold stats")
     args = parser.parse_args()
 
@@ -241,13 +251,13 @@ def main():
     print(f"Target video: {video_path}", flush=True)
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    ckpt_path = base_outputs / "highlight_model.pt"
+    ckpt_path = Path(args.ckpt) if args.ckpt else (base_outputs / "highlight_model.pt")
     ckpt = torch.load(ckpt_path, map_location=device, weights_only=False)
     clip_sec = float(ckpt.get("clip_sec", 2.0))
     max_clips = int(ckpt.get("max_clips", 75))
 
     default_thr = 0.50
-    metrics_path = base_outputs / "metrics.json"
+    metrics_path = Path(args.metrics) if args.metrics else (base_outputs / "metrics.json")
     if metrics_path.is_file():
         with open(metrics_path, "r", encoding="utf-8") as f:
             default_thr = float(json.load(f).get("best_threshold", 0.50))
@@ -263,7 +273,7 @@ def main():
     model.load_state_dict(ckpt["state"])
     model.eval()
 
-    feat_cache = out_dir / f"{args.prefix}_clip_features.npz"
+    feat_cache = Path(args.feat_cache) if args.feat_cache else (out_dir / f"{args.prefix}_clip_features.npz")
     if feat_cache.is_file():
         data = np.load(feat_cache)
         feats = data["features"].astype(np.float32)
@@ -278,10 +288,10 @@ def main():
     )
 
     smooth_k = 3
-    merge_gap = 4.0
+    merge_gap = float(args.merge_gap)
     min_dur = 4.0
-    pad_before = 2.0
-    pad_after = 2.0
+    pad_before = float(args.pad_before)
+    pad_after = float(args.pad_after)
 
     qs = [0.0, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95, 0.99, 1.0]
     print("prob quantiles (0,10,25,50,75,90,95,99,100):", np.round(np.quantile(probs, qs), 4), flush=True)

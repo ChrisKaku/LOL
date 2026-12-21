@@ -8,6 +8,11 @@ lol-highlight-dataset-main/
 *.webm
 *.zip
 outputs/**/concat_list.txt
+outputs/**/auto_clips/
+outputs/**/*_dense_*.npz
+outputs/s16_dataset/features_*/
+outputs/p97/p97_acoustic.npz
+outputs/p97/p97_whisper.npz
 
 # Python / Jupyter / OS noise
 __pycache__/
